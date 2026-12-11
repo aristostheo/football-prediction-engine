@@ -8,3 +8,8 @@ data/raw
 data/processed
 web/node_modules
 web/dist
+
+.env
+.env.*
+**/.env
+**/.env.*
