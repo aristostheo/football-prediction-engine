@@ -2,6 +2,8 @@
 
 ## Try the portfolio demo
 
+**[Open Touchline live](https://football-prediction-engine-27ge.onrender.com)** — free hosting may take a minute to wake up.
+
 Real model probabilities, seven European leagues and a bundled historical dataset. No account or provider credentials are needed. Use the registered-team matchup explorer and inspect model components, team form and head-to-head context. Live fixtures and live market odds are intentionally disabled in the public deployment. Predictions are illustrative, not betting recommendations; check the displayed historical cutoff before interpreting results.
 
 ```bash
@@ -9,7 +11,7 @@ docker build -t touchline-demo .
 docker run --rm -p 8000:8000 -e TOUCHLINE_PUBLIC_DEMO=1 touchline-demo
 ```
 
-Open http://localhost:8000. The first model load may take time. Public hosting is pending verification.
+Open http://localhost:8000. The first model load may take time. The deployed demo was manually verified on iPhone: matchup prediction, model components, recent form and scoreline estimates.
 
 A leakage-safe, probabilistic football match prediction system for seven European leagues: the Premier League, Super League Greece, La Liga, Bundesliga, Serie A, Ligue 1, and Primeira Liga.
 
@@ -43,7 +45,7 @@ The historical dataset uses CC0-licensed OpenFootball repositories:
 - [deutschland](https://github.com/openfootball/deutschland) for Germany
 - [italy](https://github.com/openfootball/italy) for Italy
 
-The bundled snapshot contains 24,950 results across the seven leagues. The
+The initial bundled snapshot contained 24,950 results across the seven leagues. The
 five newly added leagues cover 2018-19 through 2025-26, plus partial 2026-27
 results. France's 2019-20 season ended early and is kept incomplete. Greek
 coverage gaps remain explicit. See [data coverage](docs/data-sources.md) for
@@ -166,8 +168,7 @@ the ensemble for the Premier League and Elo for Super League Greece. The Greek
 policy was chosen after inspecting the final holdout, so that holdout is
 exploratory and is not an independent estimate of future performance. The
 project now includes an expanding-season walk-forward evaluation with a
-climatology baseline and season-block uncertainty. The bundled history is
-current through September 20, 2026 across the seven leagues. The new leagues use an Elo baseline until their own production policy
+climatology baseline and season-block uncertainty. The original seven-league snapshot was current through September 20, 2026. Subsequent refreshes may extend coverage; the deployed Premier League forecast was verified with an October 12, 2026 cutoff. See the forecast cutoff or `/ready` for actual per-league dates. The new leagues use an Elo baseline until their own production policy
 is validated; their walk-forward metrics are exploratory and must not be read
 as proof that they outperform other leagues or models. See [data coverage](docs/data-sources.md)
 for season counts and limitations.
