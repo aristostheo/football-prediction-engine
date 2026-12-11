@@ -1,0 +1,25 @@
+name: Portfolio production build
+on:
+  push:
+    branches: [portfolio-readiness, main]
+  pull_request:
+    branches: [main]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t touchline-demo .
+      - run: |
+          docker run -d --name touchline-demo --memory=512m --memory-swap=512m --cpus=0.1 -e TOUCHLINE_PUBLIC_DEMO=1 -p 8000:8000 touchline-demo
+          curl --retry 30 --retry-all-errors --retry-delay 2 --fail http://127.0.0.1:8000/health
+          curl --fail http://127.0.0.1:8000/
+          curl --fail --max-time 600 http://127.0.0.1:8000/ready > /tmp/ready.json
+          curl --fail 'http://127.0.0.1:8000/teams?competition=premier_league' > /tmp/teams.json
+          python -c 'import json,datetime; t=json.load(open("/tmp/teams.json")); print(json.dumps(dict(competition="premier_league",kickoff_date=(datetime.date.today()+datetime.timedelta(days=365)).isoformat(),home_team=t[0],away_team=t[1])))' > /tmp/predict.json
+          curl --fail -H 'Content-Type: application/json' --data @/tmp/predict.json http://127.0.0.1:8000/predict > /tmp/prediction.json
+          python -c 'import json; p=json.load(open("/tmp/prediction.json")); assert abs(sum(p[k] for k in ("home_win_probability","draw_probability","away_win_probability"))-1)<0.0001'
+          python -c 'import json; assert json.load(open("/tmp/ready.json"))["providers"] == {"fixtures":False,"odds":False}'
+          docker stats --no-stream touchline-demo
+      - if: always()
+        run: docker logs touchline-demo || true
