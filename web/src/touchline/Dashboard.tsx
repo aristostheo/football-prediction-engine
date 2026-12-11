@@ -920,7 +920,15 @@ export default function Dashboard() {
                     </button>
                   </div>
                 )}
-                {fixturesError && (
+                {fixturesError === "Live fixtures are disabled in the public demo." ? (
+                  <div className="tl-fixture-empty" role="status">
+                    <Icon name="calendar" size={24} />
+                    <div>
+                      <strong>Portfolio demo · historical data</strong>
+                      <p>Explore any registered-team matchup using real model forecasts. Live fixtures and live odds are not included in this demo.</p>
+                    </div>
+                  </div>
+                ) : fixturesError && (
                   <div className="tl-error" role="alert">
                     {fixturesError}
                     <button
