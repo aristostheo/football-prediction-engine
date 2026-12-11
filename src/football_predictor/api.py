@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import mimetypes
 import os
+from collections import deque
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from threading import Lock
+from time import monotonic
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query
@@ -37,6 +39,59 @@ from football_predictor.prediction import (
 )
 from football_predictor.request_budget import DailyAllowance, GoalRequestLimit, goal_request_scope
 from football_predictor.team_names import canonical_team_name
+
+
+class PublicDemoLimits:
+    """Bound expensive public API traffic without trusting forwarded IP headers."""
+
+    def __init__(self, app):
+        self.app = app
+        self.requests: deque[float] = deque()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] not in {
+            "/predict", "/scorecard/results", "/ready", "/teams",
+        }:
+            await self.app(scope, receive, send)
+            return
+        now = monotonic()
+        while self.requests and self.requests[0] <= now - 60:
+            self.requests.popleft()
+        if len(self.requests) >= 60:
+            await JSONResponse(
+                {"detail": "Demo is busy. Try again shortly."},
+                status_code=429,
+                headers={"Retry-After": "60"},
+            )(scope, receive, send)
+            return
+        self.requests.append(now)
+        if scope["method"] != "POST":
+            await self.app(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > 128 * 1024:
+                await JSONResponse(
+                    {"detail": "Demo request too large."}, status_code=413
+                )(scope, receive, send)
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+        delivered = False
+
+        async def replay():
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, replay, send)
 
 
 class PredictionRequest(BaseModel):
@@ -151,6 +206,9 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
+    demo_mode = os.environ.get("TOUCHLINE_PUBLIC_DEMO") == "1"
+    if demo_mode:
+        app.add_middleware(PublicDemoLimits)
     configured_engine = engine
     configured_provider = fixture_provider
     configured_market_odds_provider = market_odds_provider
@@ -173,12 +231,16 @@ def create_app(
 
     def get_fixture_provider() -> FixtureProvider:
         nonlocal configured_provider
+        if demo_mode:
+            raise FixtureProviderError("Live fixtures are disabled in the public demo.")
         if configured_provider is None:
             configured_provider = fixture_provider_from_environment()
         return configured_provider
 
     def get_market_odds_provider() -> TheOddsApiProvider:
         nonlocal configured_market_odds_provider
+        if demo_mode:
+            raise MarketOddsError("Live odds not configured for the public demo.")
         if configured_market_odds_provider is None:
             configured_market_odds_provider = TheOddsApiProvider.from_environment()
         return configured_market_odds_provider
@@ -218,6 +280,8 @@ def create_app(
                              or os.environ.get("API_FOOTBALL_KEY")),
             "odds": bool(configured_market_odds_provider or os.environ.get("THE_ODDS_API_KEY")),
         }
+        if demo_mode:
+            status["providers"] = {"fixtures": False, "odds": False}
         return JSONResponse(status, status_code=200 if status["ready"] else 503)
 
     @app.get("/teams", response_model=list[str])
