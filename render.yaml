@@ -1,12 +1,10 @@
 services:
   - type: web
-    name: football-prediction-engine
+    name: touchline-demo
     runtime: docker
     plan: free
+    branch: portfolio-readiness
     healthCheckPath: /health
-    autoDeployTrigger: commit
     envVars:
-      - key: GOAL_API_KEY
-        sync: false
-      - key: API_FOOTBALL_KEY
-        sync: false
+      - key: TOUCHLINE_PUBLIC_DEMO
+        value: "1"
