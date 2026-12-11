@@ -1,4 +1,15 @@
-# European Football Prediction Engine
+# Touchline — European Football Prediction Engine
+
+## Try the portfolio demo
+
+Real model probabilities, seven European leagues and a bundled historical dataset. No account or provider credentials are needed. Use the registered-team matchup explorer and inspect model components, team form and head-to-head context. Live fixtures and live market odds are intentionally disabled in the public deployment. Predictions are illustrative, not betting recommendations; check the displayed historical cutoff before interpreting results.
+
+```bash
+docker build -t touchline-demo .
+docker run --rm -p 8000:8000 -e TOUCHLINE_PUBLIC_DEMO=1 touchline-demo
+```
+
+Open http://localhost:8000. The first model load may take time. Public hosting is pending verification.
 
 A leakage-safe, probabilistic football match prediction system for seven European leagues: the Premier League, Super League Greece, La Liga, Bundesliga, Serie A, Ligue 1, and Primeira Liga.
 
