@@ -20,5 +20,8 @@ RUN uv sync --locked --no-dev
 COPY data/model/historical_matches.csv.gz ./data/model/historical_matches.csv.gz
 COPY --from=web-builder /app/web/dist ./web/dist
 
+ENV PORT=8000 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+RUN useradd --create-home appuser
+USER appuser
 EXPOSE 8000
-CMD ["uv", "run", "uvicorn", "football_predictor.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "exec .venv/bin/uvicorn football_predictor.api:app --host 0.0.0.0 --port ${PORT} --limit-concurrency 8 --timeout-keep-alive 5 --no-access-log"]

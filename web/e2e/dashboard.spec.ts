@@ -142,7 +142,7 @@ test("Betting Insights compares saved independent model and market probabilities
   await expect(page.locator(".tl-insight-match").first()).toContainText("Arsenal FC");
   await expect(page.locator(".tl-insight-outcome")).toHaveCount(3);
   await expect(page.locator(".tl-insight-match").first()).toContainText("MARKET");
-  await expect(page.locator(".tl-insight-match").first()).toContainText("Difference");
+  await expect(page.locator(".tl-insight-match").first()).toContainText("DIFFERENCE");
   await expect(page.locator(".tl-insight-match").first()).toContainText("Offline test consensus");
   expect(api.requests.filter(request => new URL(request.url()).pathname === "/odds")).toHaveLength(1);
   await noPageOverflow(page);
